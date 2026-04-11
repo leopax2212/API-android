@@ -1,41 +1,63 @@
 package com.form.restapi.screens
 
-import android.R.attr.text
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.form.restapi.model.Product
 
 @Composable
-fun ProductCard(product: Product) {
+fun ProductCard(product: Product, onClick: () -> Unit = {}) {
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults
-            .cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(size = 8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+        elevation = CardDefaults.cardElevation(4.dp),
+        shape = RoundedCornerShape(8.dp),
+        onClick = onClick
     ) {
-        Column() {
-            Text(
-                text = product.title,
-                style = MaterialTheme.typography.titleMedium
+        Column {
+
+            // IMAGEM
+            AsyncImage(
+                model = product.thumbnail,
+                contentDescription = product.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+                contentScale = ContentScale.Crop
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = product.description,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+
+            Column(modifier = Modifier.padding(12.dp)) {
+
+                Text(
+                    text = product.title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Text(
+                    text = product.description,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(Modifier.height(6.dp))
+
+                // PREÇO
+                Text(
+                    text = "R$ ${product.price}",
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
         }
     }
 }

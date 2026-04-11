@@ -4,27 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.*
 import com.form.restapi.screens.ProductCard
+import com.form.restapi.screens.ProductDetailScreen
 import com.form.restapi.ui.theme.RestApiTheme
 import com.form.restapi.viewmodel.ProductViewModel
 
@@ -42,59 +32,70 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun  MyRestApiApplication() {
+fun MyRestApiApplication() {
+
+    val navController = rememberNavController()
+    val productViewModel: ProductViewModel = viewModel()
+
+    val products = productViewModel.products.collectAsState()
+    val isLoading = productViewModel.isLoading.collectAsState()
+
+    LaunchedEffect(Unit) {
+        productViewModel.loadProducts()
+    }
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {
-                    Text("Products")
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                title = { Text("Products") }
             )
         }
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(paddingValues = innerPadding)) {
-            val productViewModel : ProductViewModel = viewModel()
-            val products = productViewModel.products.collectAsState()
 
-            LaunchedEffect(Unit) {
-                productViewModel.loadProducts()
-            }
+        NavHost(
+            navController = navController,
+            startDestination = "list",
+            modifier = Modifier.padding(innerPadding)
+        ) {
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(all = 16.dp)
-            ) {
-                items(products.value) { p ->
-                    ProductCard(p)
+            // 📦 LISTA DE PRODUTOS
+            composable("list") {
+
+                if (isLoading.value) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        items(products.value) { product ->
+                            ProductCard(
+                                product = product,
+                                onClick = {
+                                    navController.navigate("detail/${product.id}")
+                                }
+                            )
+                        }
+                    }
                 }
-
             }
 
+            // 🔍 DETALHES
+            composable("detail/{id}") { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id")?.toInt()
+
+                val product = products.value.find { it.id == id }
+
+                product?.let {
+                    ProductDetailScreen(it)
+                }
+            }
         }
-
-    }
-}
-
-
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    RestApiTheme {
-        Greeting("Android")
     }
 }

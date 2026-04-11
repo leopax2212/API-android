@@ -9,20 +9,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class ProductViewModel: ViewModel() {
+class ProductViewModel : ViewModel() {
 
-    val api = ApiClient.productApi
+    private val api = ApiClient.productApi
 
-    private val _products = MutableStateFlow<List<Product>>(
-        emptyList())
+    private val _products = MutableStateFlow<List<Product>>(emptyList())
+    val products: StateFlow<List<Product>> = _products.asStateFlow()
 
-    val products : StateFlow<List<Product>> =
-        _products.asStateFlow()
+    // 🟡 estado de loading
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     fun loadProducts() {
         viewModelScope.launch {
-            val response = api.getProduct()
-            _products.value = response.products
+            _isLoading.value = true
+            try {
+                val response = api.getProducts() // ⚠️ corrigido aqui
+                _products.value = response.products
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 }
